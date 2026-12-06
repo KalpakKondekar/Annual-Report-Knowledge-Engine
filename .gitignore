@@ -1,0 +1,27 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# PDF source documents
+data/*.pdf
+data/**/*.pdf
+
+# Persistent ChromaDB data
+chroma_db/*
+!chroma_db/.gitkeep
+
+# Python cache and build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+build/
+dist/
+*.egg-info/
+

@@ -1,0 +1,9 @@
+Flask
+PyMuPDF
+sentence-transformers
+chromadb
+python-dotenv
+google-genai
+openai
+anthropic
+langchain-text-splitters

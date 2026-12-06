@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7fb">
+  <title>Annual Report Knowledge Engine</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Annual Report Knowledge Engine home">
+        <span class="brand-mark" aria-hidden="true">AR</span>
+        <span class="brand-name">Knowledge Engine</span>
+      </a>
+      <div class="index-status"><span class="status-dot"></span>Report index ready</div>
+    </header>
+
+    <main class="main-content">
+      <section class="intro">
+        <p class="eyebrow">Annual report intelligence</p>
+        <h1>Annual Report Knowledge Engine</h1>
+        <p class="intro-copy">
+          Ask a question and explore answers grounded in the report, with
+          page-level source excerpts.
+        </p>
+        <div class="document-chip">
+          <span class="document-icon" aria-hidden="true">PDF</span>
+          <span>
+            <span class="document-label">CURRENT DOCUMENT</span>
+            <strong>TCS Integrated Annual Report 2024-25</strong>
+          </span>
+        </div>
+      </section>
+
+      <section class="workspace" aria-label="Annual report question workspace">
+        <aside class="report-panel">
+          <div class="panel-kicker">Knowledge source</div>
+          <h2>One report.<br>Grounded answers.</h2>
+          <p>
+            Responses are generated from locally indexed report content.
+            Review the cited page excerpts to verify the source.
+          </p>
+          <div class="panel-divider"></div>
+          <div class="source-fact">
+            <span class="fact-indicator"></span>
+            <span>
+              <strong>Persistent report index</strong>
+              <small>Available for this session</small>
+            </span>
+          </div>
+          <div class="source-fact">
+            <span class="fact-indicator fact-indicator-muted"></span>
+            <span>
+              <strong>Source-first answers</strong>
+              <small>Page references and excerpts included</small>
+            </span>
+          </div>
+          <p class="privacy-note">The source PDF is processed locally.</p>
+        </aside>
+
+        <section class="chat-panel" aria-labelledby="ask-title">
+          <div class="chat-heading">
+            <div>
+              <p class="panel-kicker">Report assistant</p>
+              <h2 id="ask-title">What would you like to know?</h2>
+            </div>
+            <span class="grounded-badge">Evidence grounded</span>
+          </div>
+
+          <div class="examples" aria-label="Example questions">
+            <span class="examples-label">TRY ASKING</span>
+            <button type="button" class="example-question">
+              What is the value of property, plant and equipment in 2025?
+            </button>
+            <button type="button" class="example-question">
+              What is the consolidated balance sheet?
+            </button>
+            <button type="button" class="example-question">
+              What are the borrowings?
+            </button>
+          </div>
+
+          <form id="question-form">
+            <label for="question-input">Your question</label>
+            <div class="input-row">
+              <textarea
+                id="question-input"
+                name="question"
+                rows="3"
+                placeholder="Ask about a figure, financial statement, or disclosure..."
+                required
+              ></textarea>
+              <button id="ask-button" type="submit">
+                <span>Ask question</span>
+                <span class="button-arrow" aria-hidden="true">&rarr;</span>
+              </button>
+            </div>
+            <p class="input-hint">Answers are limited to information found in this report.</p>
+          </form>
+
+          <div id="loading-state" class="loading-state" role="status" aria-live="polite" hidden>
+            <span class="loading-indicator" aria-hidden="true"></span>
+            <span>Searching the report and preparing a cited answer...</span>
+          </div>
+          <div id="error-state" class="error-state" role="alert" hidden></div>
+
+          <section id="answer-panel" class="answer-panel" aria-live="polite" hidden>
+            <div class="answer-label">
+              <span class="answer-mark" aria-hidden="true">A</span>
+              <span>ANSWER</span>
+            </div>
+            <div id="answer-text" class="answer-text"></div>
+            <div id="sources-panel" class="sources-panel" hidden>
+              <div class="sources-heading">
+                <h3>Sources</h3>
+                <span>Verified report excerpts</span>
+              </div>
+              <div id="source-list" class="source-list"></div>
+            </div>
+          </section>
+        </section>
+      </section>
+      <footer class="page-footer">
+        Annual Report Knowledge Engine <span aria-hidden="true">&middot;</span>
+        TCS Integrated Annual Report 2024-25
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    const form = document.getElementById("question-form");
+    const input = document.getElementById("question-input");
+    const askButton = document.getElementById("ask-button");
+    const loadingState = document.getElementById("loading-state");
+    const errorState = document.getElementById("error-state");
+    const answerPanel = document.getElementById("answer-panel");
+    const answerText = document.getElementById("answer-text");
+    const sourcesPanel = document.getElementById("sources-panel");
+    const sourceList = document.getElementById("source-list");
+
+    document.querySelectorAll(".example-question").forEach((button) => {
+      button.addEventListener("click", () => {
+        input.value = button.textContent.trim();
+        input.focus();
+      });
+    });
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const question = input.value.trim();
+      errorState.hidden = true;
+      answerPanel.hidden = true;
+      sourceList.replaceChildren();
+
+      if (!question) {
+        errorState.textContent = "Please enter a question.";
+        errorState.hidden = false;
+        input.focus();
+        return;
+      }
+
+      askButton.disabled = true;
+      loadingState.hidden = false;
+      try {
+        const response = await fetch("/api/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question }),
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(
+            result.error || "The answer service is temporarily unavailable. Please try again."
+          );
+        }
+
+        answerText.textContent = result.answer || "";
+        const citations = Array.isArray(result.citations) ? result.citations : [];
+        citations.forEach((citation) => {
+          const details = document.createElement("details");
+          details.className = "source-item";
+
+          const summary = document.createElement("summary");
+          summary.textContent = `Page ${citation.page_number}`;
+
+          const excerpt = document.createElement("pre");
+          excerpt.className = "source-excerpt";
+          excerpt.textContent = citation.excerpt || "";
+
+          details.append(summary, excerpt);
+          sourceList.append(details);
+        });
+        sourcesPanel.hidden = citations.length === 0;
+        answerPanel.hidden = false;
+      } catch (error) {
+        errorState.textContent =
+          error instanceof Error
+            ? error.message
+            : "The answer service is temporarily unavailable. Please try again.";
+        errorState.hidden = false;
+      } finally {
+        loadingState.hidden = true;
+        askButton.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
